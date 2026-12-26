@@ -20,8 +20,31 @@ public final class PlayerUtil {
     private PlayerUtil() {
     }
 
-    public static void init(NamespacedKey key) {
-        kitKey = key;
+    /** Eventteki oyuncunun işareti (değeri eski oyun modu); oyuncu verisinde durduğu için çökmede de kaybolmaz. */
+    private static NamespacedKey insideKey;
+
+    public static void init(NamespacedKey kit, NamespacedKey inside) {
+        kitKey = kit;
+        insideKey = inside;
+    }
+
+    public static void setMark(Player p, GameMode old) {
+        p.getPersistentDataContainer().set(insideKey, PersistentDataType.STRING, old.name());
+    }
+
+    /** @return eventteyse eski oyun modu; değilse null */
+    public static GameMode mark(Player p) {
+        String s = p.getPersistentDataContainer().get(insideKey, PersistentDataType.STRING);
+        if (s == null) return null;
+        try {
+            return GameMode.valueOf(s);
+        } catch (IllegalArgumentException e) {
+            return GameMode.SURVIVAL;
+        }
+    }
+
+    public static void takeMark(Player p) {
+        p.getPersistentDataContainer().remove(insideKey);
     }
 
     /** Envanter, zırh, sol el ve imleç tamamen boş mu? */

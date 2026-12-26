@@ -111,6 +111,19 @@ public final class PlayerListener implements Listener {
                 && a.getWorld() == b.getWorld();
     }
 
+    /** RoseAC kontrolü önce açar, sonra ışınlar: oyuncu bu anda eventten düşer ve ışınlanmasına karışılmaz. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPull(PlayerTeleportEvent e) {
+        if (manager.session() == null || manager.isAllowedTeleport(e.getPlayer().getUniqueId())) return;
+        manager.checkControl(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onControlEnd(PlayerTeleportEvent e) {
+        Location to = manager.afterControl(e.getPlayer(), e.getTo());
+        if (to != null) e.setTo(to);
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent e) {
         Player p = e.getPlayer();
@@ -209,8 +222,19 @@ public final class PlayerListener implements Listener {
         if (!plugin.settings().waitingDamage) e.setCancelled(true);
     }
 
+    /** Anticheat'in (RoseAC: LOW) iptal ettiği vuruş; bölge eklentileri daha sonra çalışır. */
+    private EntityDamageByEntityEvent refused;
+
+    /** RoseAC'den sonra yüklendiğimiz için (softdepend) aynı öncelikte ondan sonra çalışır. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onRefusedHit(EntityDamageByEntityEvent e) {
+        if (manager.session() != null) refused = e.isCancelled() ? e : null;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDamageByEntity(EntityDamageByEntityEvent e) {
+        boolean cheat = refused == e;
+        refused = null;
         Player attacker = resolvePlayer(e.getDamager());
         Participant pa = attacker == null ? null : manager.participant(attacker);
         Player victim = e.getEntity() instanceof Player v ? v : null;
@@ -230,7 +254,7 @@ public final class PlayerListener implements Listener {
         if (attacker == victim && pa != null && pa.inLiveMatch()) ok = true;
         if (!ok) {
             e.setCancelled(true);
-        } else if (plugin.settings().force) {
+        } else if (plugin.settings().force && !cheat) {
             e.setCancelled(false);
         }
     }

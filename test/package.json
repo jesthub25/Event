@@ -1,0 +1,9 @@
+{
+  "name": "event-e2e",
+  "private": true,
+  "description": "Event eklentisinin gerçek sunucu testi",
+  "dependencies": {
+    "mineflayer": "^4.39.0",
+    "rcon-client": "^4.2.5"
+  }
+}

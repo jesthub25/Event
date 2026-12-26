@@ -1,0 +1,17 @@
+hub: {world: world, x: 0.5, y: -60.0, z: -40.5, yaw: 0.0, pitch: 0.0}
+events:
+  20-00:
+    time: '20:00'
+    area: {world: world, min-x: 0, min-y: -61, min-z: 0, max-x: 20, max-y: -50, max-z: 20}
+    spawn: {world: world, x: 10.5, y: -60.0, z: 10.5, yaw: 0.0, pitch: 0.0}
+    rooms:
+      oda1:
+        name: oda1
+        region: {world: world, min-x: 100, min-y: -61, min-z: 0, max-x: 110, max-y: -50, max-z: 10}
+        spawn1: {world: world, x: 104.5, y: -60.0, z: 5.5, yaw: -90.0, pitch: 0.0}
+        spawn2: {world: world, x: 106.5, y: -60.0, z: 5.5, yaw: 90.0, pitch: 0.0}
+      oda2:
+        name: oda2
+        region: {world: world, min-x: 130, min-y: -61, min-z: 0, max-x: 140, max-y: -50, max-z: 10}
+        spawn1: {world: world, x: 134.5, y: -60.0, z: 5.5, yaw: -90.0, pitch: 0.0}
+        spawn2: {world: world, x: 136.5, y: -60.0, z: 5.5, yaw: 90.0, pitch: 0.0}

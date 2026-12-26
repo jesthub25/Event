@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ main ]
+    branches: ['**']
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
@@ -40,3 +40,39 @@ jobs:
         with:
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}
           files: target/Event-*.jar
+
+  test:
+    name: Paper ${{ matrix.paper }} + RoseAC
+    needs: build
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { paper: '1.20.1', java: '17' }
+          - { paper: '1.21.4', java: '21' }
+          - { paper: '1.21.11', java: '21' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Event
+          path: dist
+      # Yalnız testte kullanılır, dağıtılmaz
+      - name: RoseAC indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download -R jesthub25/RoseAC -p 'RoseAC-*.jar' -D rose
+      - name: Botlarla dene
+        run: |
+          (cd test && npm install --no-audit --no-fund --loglevel=error)
+          bash test/run.sh "${{ matrix.paper }}" dist/Event-*.jar rose/RoseAC-*.jar

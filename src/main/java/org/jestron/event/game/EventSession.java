@@ -2,9 +2,7 @@ package org.jestron.event.game;
 
 import org.jestron.event.model.EventDef;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,9 +22,16 @@ public final class EventSession {
     /** Bu turdaki dalga numarası */
     public int wave;
     public boolean roundTransition;
+    /** Tur 4 kişiyle başladı: kaybedenler 3.lük maçına kalır */
+    public boolean semi;
+    /** Finale kalan biri hile kontrolüne alındı: yeri 3.lük maçının kazananına geçer */
+    public boolean vacancy;
     public int eliminationCounter;
     public final Map<UUID, Participant> participants = new LinkedHashMap<>();
-    public final Deque<UUID[]> queue = new ArrayDeque<>();
+    /** Bu turda henüz maç yapmamış olanlar (sırayla eşleşir) */
+    public final List<Participant> pending = new ArrayList<>();
+    /** Bekletilen kaybedenler, ölüm sırasıyla */
+    public final List<Participant> held = new ArrayList<>();
     /** oda anahtarı -> maç */
     public final Map<String, Match> matches = new HashMap<>();
 
@@ -40,15 +45,10 @@ public final class EventSession {
         return uuid == null ? null : participants.get(uuid);
     }
 
-    public List<Participant> alive() {
-        List<Participant> out = new ArrayList<>();
-        for (Participant p : participants.values()) if (p.active()) out.add(p);
-        return out;
-    }
-
+    /** Şampiyonluk yarışındaki oyuncu sayısı */
     public int aliveCount() {
         int c = 0;
-        for (Participant p : participants.values()) if (p.active()) c++;
+        for (Participant p : participants.values()) if (p.contender()) c++;
         return c;
     }
 }

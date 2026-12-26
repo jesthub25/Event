@@ -11,10 +11,20 @@ import java.util.UUID;
 
 public final class Match {
 
+    public enum Kind {
+        /** Tur maçı */
+        NORMAL,
+        /** Açıkta kalan oyuncu ile turda son ölen oyuncu */
+        EXTRA,
+        THIRD,
+        FINAL
+    }
+
     public record BlockKey(int x, int y, int z) {
     }
 
     public final Room room;
+    public final Kind kind;
     public final UUID a;
     public final UUID b;
     public final String aName;
@@ -27,7 +37,8 @@ public final class Match {
     /** Maç sırasında değişen blokların ORİJİNAL hali. Maç bitince geri yüklenir. */
     public final Map<BlockKey, BlockData> changes = new HashMap<>();
 
-    public Match(Room room, Participant pa, Participant pb, int countdown) {
+    public Match(Room room, Kind kind, Participant pa, Participant pb, int countdown) {
+        this.kind = kind;
         this.room = room;
         this.a = pa.uuid;
         this.b = pb.uuid;

@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jestron.event.command.EventCommand;
 import org.jestron.event.game.EventManager;
+import org.jestron.event.hook.RoseControl;
 import org.jestron.event.listener.BlockListener;
 import org.jestron.event.listener.PlayerListener;
 import org.jestron.event.listener.WandListener;
@@ -35,6 +36,7 @@ public final class EventPlugin extends JavaPlugin {
     private DataStore store;
     private SelectionService selection;
     private EventManager manager;
+    private RoseControl rose;
 
     public static EventPlugin get() {
         return instance;
@@ -48,7 +50,8 @@ public final class EventPlugin extends JavaPlugin {
 
         settings = new Settings(getConfig());
         messages.load(getConfig());
-        PlayerUtil.init(new NamespacedKey(this, "event_kit"));
+        PlayerUtil.init(new NamespacedKey(this, "event_kit"), new NamespacedKey(this, "event_icinde"));
+        rose = new RoseControl(getLogger());
         store = new DataStore(this);
         store.load();
 
@@ -119,6 +122,11 @@ public final class EventPlugin extends JavaPlugin {
         return selection;
     }
 
+    public RoseControl rose() {
+        return rose;
+    }
+
+    /** RoseAC de yansımayla kullanır (manager().participant(oyuncu)): adı değişmemeli. */
     public EventManager manager() {
         return manager;
     }
