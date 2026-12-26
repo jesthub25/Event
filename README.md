@@ -9,11 +9,12 @@ Paper/Spigot **1.20.1+** (1.20.x, 1.21.x) · Java 17 · Bağımlılık yok (Worl
 2. Oyuncu `/event` yazar. **Envanteri tamamen boş olmalıdır** (zırh ve sol el dahil). Boş değilse chat'te uyarılır.
 3. Bekleme alanında eşya alınamaz, atılamaz, craft yapılamaz. Sistem dışından gelen eşyalar anında silinir.
 4. Süre bitince oyuncular rastgele eşleşir. Boş odaların hepsi aynı anda doldurulur (1. oyuncu **Spawn1**, 2. oyuncu **Spawn2**), herkesin ekranında 3-2-1 sayılır ve maçlar **aynı anda** başlar.
-5. Oda yetmeyen eşleşmeler bekler. O dalganın bütün maçları bitince sıradakiler toplanır ve yine aynı anda başlatılır.
-6. Kazananın kiti hemen silinir, sonraki eşleşmede kit yeniden eksiksiz verilir. Kazanan, o event saatinin `/event setspawn` noktasına (bekleme alanı) döner ve eventte kalır. Kaybedenin kiti silinir, `/event sethub` noktasına gönderilir ve eventten çıkarılır.
-7. Tek sayı kalırsa biri o turu bekler (aynı kişi üst üste beklemez).
-8. Kontenjan doluysa yeni katılım kabul edilmez.
-9. Sonuncu kalan şampiyon olur, chat'te ilk 3 gösterilir: `1. Jestron (6 kill)`
+5. Oda yetmeyenler bekler. Odaların **hepsi boşalınca** o turda oynamamış olanlar aralarında eşleşir ve yine aynı anda başlar. Tur böyle aşama aşama biter.
+6. Turda tek kişi açıkta kalırsa, o turda **son ölen** oyuncuyla oynar. Kazanan devam eder, kaybeden elenir.
+7. Kazananın kiti hemen silinir, bekleme alanına döner, sonraki maçta kit eksiksiz verilir. Kaybeden `/event sethub` noktasına gönderilir.
+8. **Yarı final** (4 kişi): iki kaybeden bekleme alanında kalır ve **3.lük savaşı** yapar. Kazanan 3., kaybeden 4. olur.
+9. **Final**: kazanan şampiyon, kaybeden 2. olur. Chat'te ilk 3 gösterilir (`1. Jestron (6 kill)`), ödüller verilir.
+10. Kontenjan doluysa yeni katılım kabul edilmez.
 
 Sadece `/event` ile katılanlar katılımcıdır. Alana başka yolla gelen biri (op dahil) eventte sayılmaz, katılımcılara vuramaz, onlardan hasar almaz.
 
@@ -48,9 +49,19 @@ Sadece `/event` ile katılanlar katılımcıdır. Alana başka yolla gelen biri 
 
 Yetkiler: `event.use` (herkes), `event.admin` (op). Tüm argümanlarda tab tamamlama vardır, Türkçe karakterli ve karaktersiz yazım çalışır.
 
+## RoseAC bağlantısı
+
+RoseAC kuruluysa kendiliğinden bağlanır, ayar gerekmez. Oyuncu `/kontrol` ile (ya da menüden, Discord'dan) hile kontrolüne çekilince:
+
+- Eventten anında çıkar, kiti silinir, kontrol alanına gider. Sıralamaya ve ödüllere girmez.
+- Maçtaysa maç sayılmaz. Rakibi bekleme alanına döner: açıkta biri varsa onunla, yoksa turda son ölen oyuncuyla eşleşir; o da yoksa sonraki turu bekler.
+- Finale kalmışsa boşalan yere 3.lük savaşının kazananı geçer. Final sırasında çekilirse rakibi şampiyon olur.
+- Kontrol iptal edilirse odaya değil hub'a döner.
+- RoseAC'nin iptal ettiği hileli vuruşlar maçta da işlemez.
+
 ## Koruma
 
-- Kit eşyaları görünmez bir etiket taşır. Eventten çıkan, sızan ya da sunucu çökmesinden sonra kalan kit eşyası girişte silinir.
+- Kit eşyaları görünmez bir etiket taşır. Eventteyken oyundan çıkan (ya da sunucu çökünce içeride kalan) oyuncu girişte kiti silinip hub'a gönderilir.
 - Maçta koyulan/kırılan bloklar, su, lav, ateş kaydedilir. Maç bitince oda birebir eski haline döner, yerdeki eşya/ok/xp temizlenir.
 - Geri sayımda hareket, vuruş ve eşya kullanımı yoktur. Alandan ve odadan çıkılamaz, dışarı ışınlanılamaz.
 - Eventte sandık açılamaz, sadece izinli komutlar kullanılabilir.
@@ -68,3 +79,5 @@ Yetkiler: `event.use` (herkes), `event.admin` (op). Tüm argümanlarda tab tamam
 ```bash
 mvn clean package   # target/Event-<sürüm>.jar
 ```
+
+GitHub'a her push'ta eklenti Paper 1.20.1, 1.21.4 ve 1.21.11 sunucularında, gerçek RoseAC ve botlarla denenir (`test/`).
