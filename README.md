@@ -16,6 +16,8 @@ Paper/Spigot **1.20.1+** (1.20.x, 1.21.x) · Java 17 · Bağımlılık yok (Worl
 9. **Final**: kazanan şampiyon, kaybeden 2. olur. Chat'te ilk 3 gösterilir (`1. Jestron (6 kill)`), ödüller verilir.
 10. Kontenjan doluysa yeni katılım kabul edilmez.
 
+Event sürerken alanda duran herkes **görünmezdir** (parçacık ve simge yok). Odaya giren, alandan çıkan ve event bitince herkes görünür olur. `bekleme-alani-gorunmez: false` ile kapanır.
+
 Sadece `/event` ile katılanlar katılımcıdır. Alana başka yolla gelen biri (op dahil) eventte sayılmaz, katılımcılara vuramaz, onlardan hasar almaz.
 
 ## Kurulum

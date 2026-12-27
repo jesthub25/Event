@@ -64,6 +64,8 @@ public final class EventManager {
     private final Map<UUID, GameMode> releaseAfterRespawn = new HashMap<>();
     /** Eventte kalıp ölenler: doğunca bekleme alanına */
     private final Set<UUID> resetAfterRespawn = new HashSet<>();
+    /** Katılmadığı halde event alanında durduğu için görünmez yapılanlar */
+    private final Set<UUID> hiddenVisitors = new HashSet<>();
     /** Eventten hile kontrolüne çekilenler -> eski oyun modu; kontrol bitince silinir */
     private final Map<UUID, GameMode> pulled = new HashMap<>();
 
@@ -196,7 +198,40 @@ public final class EventManager {
         } else {
             PlayerUtil.reset(p);
             teleport(p, eventSpawn());
+            hide(p);
         }
+    }
+
+    /** Bekleme alanındaki katılımcı görünmezdir; odaya girerken ve eventten çıkarken PlayerUtil.reset kaldırır. */
+    private void hide(Player p) {
+        if (cfg().waitingHidden) PlayerUtil.hide(p);
+    }
+
+    /** Katılmadan alana giren herkes (op dahil) da görünmez olur, çıkınca eski haline döner. */
+    private void tickVisitors(EventSession s) {
+        Region area = s.def.area;
+        if (area == null || !cfg().waitingHidden) {
+            showVisitors();
+            return;
+        }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            UUID u = p.getUniqueId();
+            if (participant(p) != null) continue;
+            if (!p.isDead() && area.containsLoose(p.getLocation(), 0, 10)) {
+                if (PlayerUtil.hideVisitor(p)) hiddenVisitors.add(u);
+            } else if (hiddenVisitors.remove(u)) {
+                PlayerUtil.showVisitor(p);
+            }
+        }
+    }
+
+    private void showVisitors() {
+        if (hiddenVisitors.isEmpty()) return;
+        for (UUID u : hiddenVisitors) {
+            Player p = online(u);
+            if (p != null) PlayerUtil.showVisitor(p);
+        }
+        hiddenVisitors.clear();
     }
 
     // ------------------------------------------------------------------ zamanlayıcı
@@ -208,6 +243,7 @@ public final class EventManager {
             if (s == null) return;
             tickControl(s);
             if (session != s) return;
+            tickVisitors(s);
             if (s.phase == EventSession.Phase.JOIN) tickJoin(s);
             else if (s.phase == EventSession.Phase.RUNNING) tickRunning(s);
         } catch (Throwable t) {
@@ -292,6 +328,7 @@ public final class EventManager {
         }
         for (Player p : onlineParticipants()) {
             enforceEmpty(p);
+            hide(p);
             msg.actionBar(p, "katilim-actionbar", "sure", sure, "sayi", s.participants.size(), "maks", s.def.maxText());
         }
         s.joinLeft--;
@@ -312,6 +349,7 @@ public final class EventManager {
             Player p = online(pt.uuid);
             if (p == null || p.isDead()) continue;
             enforceEmpty(p);
+            hide(p);
             msg.actionBar(p, "bekleme-actionbar", "tur", round, "kalan", alive, "mac", matches, "sira", queued);
         }
     }
@@ -376,6 +414,8 @@ public final class EventManager {
             return;
         }
         PlayerUtil.setMark(p, gm);
+        hiddenVisitors.remove(u);
+        hide(p);
         pulled.remove(u);
         s.participants.put(u, new Participant(u, p.getName(), gm));
         msg.send(p, "katildin");
@@ -410,6 +450,7 @@ public final class EventManager {
 
     public void handleQuit(Player p) {
         UUID u = p.getUniqueId();
+        if (hiddenVisitors.remove(u)) PlayerUtil.showVisitor(p);
         respawnTo.remove(u);
         releaseAfterRespawn.remove(u);
         resetAfterRespawn.remove(u);
@@ -422,6 +463,7 @@ public final class EventManager {
         if (marked != null) {
             // kit eşyası oyuncu verisine kaydedilmesin; işaret durur, girişte hub'a gönderilir
             PlayerUtil.clearInventory(p);
+            PlayerUtil.show(p);
             if (p.getGameMode() != marked) p.setGameMode(marked);
         }
         EventSession s = session;
@@ -449,6 +491,7 @@ public final class EventManager {
     /** Eventteyken çıkan (ya da sunucu çökünce içeride kalan) oyuncu girişte temizlenip hub'a gönderilir. */
     public void handleJoin(Player p) {
         PlayerUtil.stripKitItems(p);
+        PlayerUtil.showVisitor(p);
         GameMode gm = PlayerUtil.mark(p);
         if (gm == null) return;
         UUID u = p.getUniqueId();
@@ -984,6 +1027,7 @@ public final class EventManager {
 
         // önce herkes çıkar: ödüller envanter temizlendikten sonra verilir
         session = null;
+        showVisitors();
         for (Participant pt : s.participants.values()) {
             if (pt.state == State.ELIMINATED) continue;
             pt.state = State.ELIMINATED;
@@ -1038,6 +1082,7 @@ public final class EventManager {
         EventSession s = session;
         if (s == null) return;
         session = null;
+        showVisitors();
         s.phase = EventSession.Phase.ENDED;
         for (Match m : s.matches.values()) {
             m.ended = true;
@@ -1103,6 +1148,7 @@ public final class EventManager {
             } else if (pt != null && (pt.match == null || pt.match.ended)) {
                 PlayerUtil.reset(p);
                 teleport(p, eventSpawn());
+                hide(p);
             }
         }, 2L);
     }

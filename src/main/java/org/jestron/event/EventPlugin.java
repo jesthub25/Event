@@ -50,7 +50,8 @@ public final class EventPlugin extends JavaPlugin {
 
         settings = new Settings(getConfig());
         messages.load(getConfig());
-        PlayerUtil.init(new NamespacedKey(this, "event_kit"), new NamespacedKey(this, "event_icinde"));
+        PlayerUtil.init(new NamespacedKey(this, "event_kit"), new NamespacedKey(this, "event_icinde"),
+                new NamespacedKey(this, "event_gizli"));
         rose = new RoseControl(getLogger());
         store = new DataStore(this);
         store.load();

@@ -32,6 +32,10 @@ const near = (b, [x, z], d = 3) => b.entity && Math.hypot(b.entity.position.x - 
 const inRoom = (b) => b.entity && b.entity.position.x > 95 && b.entity.position.x < 145;
 const count = (b, item) => b.inventory.slots.filter((i) => i && i.name === item).reduce((n, i) => n + i.count, 0);
 const said = (b, re, from = 0) => b.log_.slice(from).find((l) => re.test(l.m));
+/** Başka bir oyuncunun istemcisinde görünmez mi (varlık bayrağı 0x20) */
+const unseen = (by, n) => { const e = bots[by].players[n] && bots[by].players[n].entity; if (!e) throw new Error('görüş dışında'); return !!((e.metadata[0] || 0) & 0x20); };
+/** Oyuncunun görünmezlik etkisi; yoksa boş */
+const invis = async (n) => { const r = await rc(`data get entity ${n} ${/^1\.20(\.[1-4])?$/.test(VERSION) ? 'ActiveEffects' : 'active_effects'}`); return /invisibility|Id: 14\b/i.test(r) ? r : ''; };
 const mark = (...bs) => bs.map((b) => b.log_.length);
 
 let bots = {}, staff;
@@ -105,14 +109,19 @@ async function main() {
 
   console.log('\n== 1) 7 kişi, 2 oda: aşamalar, açıkta kalan, yarı final, 3.lük, final, ödüller');
   await open(names);
+  check(await until(() => names.slice(1).every((n) => unseen('Ali', n)) && unseen('Veli', 'Ali')), 'Bekleme alanında herkes birbirine görünmez');
+  const eff = await invis('Ali');
+  check(/show_?particles: ?0b/i.test(eff) && /show_?icon: ?0b/i.test(eff), 'Görünmezlik parçacıksız ve simgesiz', eff);
   let f = new Flow();
   let w = await f.next(2);
+  check(await until(() => w.every((m) => !unseen(m.a, m.b) && !unseen(m.b, m.a))), 'Odadakiler birbirini görüyor');
   check(new Set(w.flatMap((m) => [m.a, m.b])).size === 4 && w[0].oda !== w[1].oda, 'İki oda aynı anda doldu');
   check(w.every((m) => [m.a, m.b].every((n) => count(bots[n], 'iron_sword') === 1 && count(bots[n], 'iron_helmet') === 1)), 'Kit slotlarıyla verildi');
   await start();
   await kill(w[0].a);
   await sleep(4000);
   check(f.matches().length === 2, 'Diğer oda bitmeden yeni maç başlamadı');
+  check(!!(await invis(w[0].b)) && near(bots[w[0].b], WAIT, 8), 'Kazanan bekleme alanına dönünce yine görünmez');
   await kill(w[1].a);
   check(await until(() => near(bots[w[1].a], HUB, 6) && near(bots[w[0].a], HUB, 6)), 'Elenenler hub\'da');
   w = await f.next(1);
@@ -148,6 +157,8 @@ async function main() {
   check(await until(() => count(bots[champ], 'diamond') === 5 && count(bots[second], 'diamond') === 3 && count(bots[third], 'diamond') === 1),
     'Ödüller 1., 2. ve 3. oyuncuda', [champ, second, third].map((n) => count(bots[n], 'diamond')).join());
   check(await until(() => names.every((n) => near(bots[n], HUB, 6) && count(bots[n], 'iron_sword') === 0)), 'Herkes hub\'da, kit kimsede kalmadı');
+  let still = []; for (const n of names) if (await invis(n)) still.push(n);
+  check(!still.length, 'Event bitince kimse görünmez kalmadı', still.join());
 
   console.log('\n== 2) Maçtaki oyuncu RoseAC kontrolüne çekilir (4 kişi)');
   const four = names.slice(0, 4);
@@ -169,6 +180,7 @@ async function main() {
   check(await until(() => said(bots[bad], /eventten çıkarıldın/)), 'Kontrole çekilen eventten çıktı');
   check(await until(() => near(bots[bad], JAIL, 4)), 'Kontrol alanında', String(bots[bad].entity.position));
   check(count(bots[bad], 'iron_sword') === 0, 'Kiti silindi');
+  check(!(await invis(bad)), 'Kontroldeki görünür');
   check(await until(() => said(bots[left], /Rakibin hile kontrolüne alındı/, ml) && near(bots[left], WAIT, 6)), 'Rakibi bekleme alanında sırasını bekliyor');
   check(!said(bots[left], /Tura yükseldin/, ml), 'Maç kazanılmış sayılmadı');
   await sleep(2500);
@@ -226,8 +238,25 @@ async function main() {
   await sleep(1000);
   bots[q] = await makeBot(q);
   check(await until(() => near(bots[q], HUB, 4), 6000) && count(bots[q], 'iron_sword') === 0, 'Tekrar girince hub\'da ve kitsiz', String(bots[q].entity.position));
+  check(!(await invis(q)), 'Tekrar girince görünür');
   await rc('event durdur');
   check(await until(() => five.filter((n) => n !== 'Ali').every((n) => near(bots[n], HUB, 6) && count(bots[n], 'iron_sword') === 0)), 'Durdurulunca herkes hub\'da ve kitsiz');
+
+  console.log('\n== 5) Katılmadan alana giren (op) ve kendi iksiri olan');
+  await open(['Ali', 'Veli']);
+  await rc('tp Yetkili 5 -60 5');
+  check(await until(() => unseen('Ali', 'Yetkili'), 4000), 'Alana giren yetkili görünmez oldu');
+  await rc('tp Yetkili 5 -60 -10');
+  check(await until(() => !unseen('Ali', 'Yetkili'), 4000), 'Alandan çıkınca görünür oldu');
+  await rc('effect give Yetkili minecraft:invisibility 600 0');
+  await rc('tp Yetkili 5 -60 5'); await sleep(1500);
+  await rc('tp Yetkili 5 -60 -10'); await sleep(1500);
+  check(!!(await invis('Yetkili')), 'Kendi görünmezlik iksirine dokunulmadı');
+  await rc('effect clear Yetkili');
+  await rc('tp Yetkili 5 -60 5');
+  check(await until(async () => !!(await invis('Yetkili')), 4000), 'Yine görünmez');
+  await rc('event durdur');
+  check(await until(async () => !(await invis('Yetkili')) && !(await invis('Ali')) && !(await invis('Veli')), 4000), 'Event durunca hepsi görünür');
 }
 
 main().catch((e) => { failed++; console.log('[HATA] ' + (e.stack || e)); }).finally(() => {

@@ -20,6 +20,8 @@ ayarlar:
   hatirlatma-dakikalari: [60, 30, 10, 5, 1]
   bekleme-alani-hasar: false
   bekleme-alani-aclik: false
+  # Event sürerken alanda duran herkes görünmez (parçacıksız); odaya girince ve alandan çıkınca görünür
+  bekleme-alani-gorunmez: true
   # Maçta blok koyma / haritanın bloklarını kırma (maç bitince oda eski haline döner)
   oda-blok-koyma: true
   oda-blok-kirma: false

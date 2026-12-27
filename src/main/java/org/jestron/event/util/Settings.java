@@ -26,6 +26,7 @@ public final class Settings {
     public final Set<Integer> reminders;
     public final boolean waitingDamage;
     public final boolean waitingHunger;
+    public final boolean waitingHidden;
     public final boolean roomPlace;
     public final boolean roomBreak;
     public final boolean force;
@@ -56,6 +57,7 @@ public final class Settings {
         reminders = new HashSet<>(c.getIntegerList("ayarlar.hatirlatma-dakikalari"));
         waitingDamage = c.getBoolean("ayarlar.bekleme-alani-hasar", false);
         waitingHunger = c.getBoolean("ayarlar.bekleme-alani-aclik", false);
+        waitingHidden = c.getBoolean("ayarlar.bekleme-alani-gorunmez", true);
         roomPlace = c.getBoolean("ayarlar.oda-blok-koyma", true);
         roomBreak = c.getBoolean("ayarlar.oda-blok-kirma", false);
         force = c.getBoolean("ayarlar.izinleri-zorla", true);
